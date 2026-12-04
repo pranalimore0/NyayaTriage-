@@ -1,0 +1,149 @@
+{
+  "recorded_at_utc": "2026-12-04T12:58:00.442279+00:00",
+  "pipeline_config": {
+    "data_path": "C:\\Users\\aryap\\Desktop\\NyayaTriage-prototype\\NyayaTriage-\\data\\synthetic\\nyayatriage_synthetic_cases.csv",
+    "output_dir": "C:\\Users\\aryap\\Desktop\\NyayaTriage-prototype\\NyayaTriage-\\outputs\\survival",
+    "schema": {
+      "dataset_name": "nyayatriage_synthetic_cases",
+      "is_synthetic": true,
+      "id_column": "ddl_case_id",
+      "duration_column": "duration_days",
+      "event_column": "event",
+      "numerical_features": [
+        "year",
+        "female_defendant",
+        "female_petitioner",
+        "synthetic_urgency_flag",
+        "synthetic_adjournment_count"
+      ],
+      "categorical_features": [
+        "state_code",
+        "judge_position",
+        "type_name",
+        "purpose_name"
+      ],
+      "excluded_identifier_columns": [
+        "ddl_case_id",
+        "dist_code",
+        "court_no"
+      ],
+      "excluded_leakage_columns": [
+        "disp_name",
+        "date_of_filing",
+        "date_of_decision",
+        "date_first_list",
+        "date_last_list",
+        "date_next_list",
+        "duration_days",
+        "event"
+      ]
+    },
+    "split": {
+      "test_size": 0.2,
+      "random_state": 42,
+      "stratify_by_event": true
+    },
+    "cox_ph": {
+      "l2_penalizer": 0.01,
+      "max_iter": 500,
+      "tol": 1e-07
+    },
+    "prediction_horizons_days": [
+      180,
+      365,
+      730,
+      1095
+    ]
+  },
+  "dataset_summary": {
+    "dataset_name": "nyayatriage_synthetic_cases",
+    "is_synthetic": true,
+    "n_train": 8000,
+    "n_test": 2000,
+    "train_event_rate": 0.90575,
+    "test_event_rate": 0.9055,
+    "active_numerical_features": [
+      "year",
+      "female_defendant",
+      "female_petitioner",
+      "synthetic_urgency_flag",
+      "synthetic_adjournment_count"
+    ],
+    "active_categorical_features": [
+      "state_code",
+      "judge_position",
+      "type_name",
+      "purpose_name"
+    ],
+    "excluded_identifier_columns": [
+      "ddl_case_id",
+      "dist_code",
+      "court_no"
+    ],
+    "excluded_leakage_columns": [
+      "disp_name",
+      "date_of_filing",
+      "date_of_decision",
+      "date_first_list",
+      "date_last_list",
+      "date_next_list",
+      "duration_days",
+      "event"
+    ],
+    "n_transformed_features": 52,
+    "transformed_feature_names": [
+      "num__year",
+      "num__female_defendant",
+      "num__female_petitioner",
+      "num__synthetic_urgency_flag",
+      "num__synthetic_adjournment_count",
+      "cat__state_code_10",
+      "cat__state_code_11",
+      "cat__state_code_12",
+      "cat__state_code_13",
+      "cat__state_code_14",
+      "cat__state_code_15",
+      "cat__state_code_16",
+      "cat__state_code_17",
+      "cat__state_code_18",
+      "cat__state_code_19",
+      "cat__state_code_2",
+      "cat__state_code_20",
+      "cat__state_code_21",
+      "cat__state_code_22",
+      "cat__state_code_23",
+      "cat__state_code_24",
+      "cat__state_code_25",
+      "cat__state_code_26",
+      "cat__state_code_27",
+      "cat__state_code_28",
+      "cat__state_code_29",
+      "cat__state_code_3",
+      "cat__state_code_4",
+      "cat__state_code_5",
+      "cat__state_code_6",
+      "cat__state_code_7",
+      "cat__state_code_8",
+      "cat__state_code_9",
+      "cat__judge_position_Chief Judicial Magistrate",
+      "cat__judge_position_Civil Judge (Junior Division)",
+      "cat__judge_position_Civil Judge (Senior Division)",
+      "cat__judge_position_District and Sessions Judge",
+      "cat__judge_position_Judicial Magistrate First Class",
+      "cat__type_name_Bail Application",
+      "cat__type_name_Civil Suit",
+      "cat__type_name_Criminal Trial",
+      "cat__type_name_Execution Petition",
+      "cat__type_name_Matrimonial Dispute",
+      "cat__type_name_Motor Accident Claim",
+      "cat__type_name_Rent Control",
+      "cat__purpose_name_Arguments",
+      "cat__purpose_name_Cross Examination",
+      "cat__purpose_name_Evidence",
+      "cat__purpose_name_Framing of Charges",
+      "cat__purpose_name_Orders / Judgment",
+      "cat__purpose_name_Summons / Notice",
+      "cat__purpose_name_Written Statement"
+    ]
+  }
+}

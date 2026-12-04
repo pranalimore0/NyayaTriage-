@@ -1,0 +1,62 @@
+[
+  {
+    "model_name": "Cox PH",
+    "family": "Semi-parametric Proportional Hazards (Breslow)",
+    "status": "trained",
+    "implemented": true,
+    "executed": true,
+    "metrics": {
+      "c_index": 0.6747100839899918,
+      "c_index_comparable_pairs": 1926420,
+      "integrated_brier_score": 0.14222598933566702,
+      "brier_horizon_min_days": 35.0,
+      "brier_horizon_max_days": 1851.05,
+      "n_eval_samples": 2000,
+      "event_rate": 0.9055,
+      "validity_notes": [
+        "Harrell's C-index computed on 1,926,420 comparable test pairs.",
+        "IPCW Integrated Brier Score computed over [35, 1851] days where G(t) >= 0.05."
+      ]
+    },
+    "training_summary": {
+      "n_transformed_features": 52,
+      "converged": true,
+      "n_iter": 18
+    },
+    "notes": "Trained and evaluated on held-out test split.",
+    "updated_at_utc": "2026-12-04T12:58:00.441277+00:00"
+  },
+  {
+    "model_name": "Random Survival Forest",
+    "family": "Non-parametric Ensemble Survival Trees",
+    "status": "not_implemented",
+    "implemented": false,
+    "executed": false,
+    "metrics": null,
+    "training_summary": null,
+    "notes": "Not yet implemented. No performance metrics recorded or fabricated.",
+    "updated_at_utc": "2026-12-04T12:58:00.441277+00:00"
+  },
+  {
+    "model_name": "DeepSurv",
+    "family": "Neural Cox Proportional Hazards",
+    "status": "not_implemented",
+    "implemented": false,
+    "executed": false,
+    "metrics": null,
+    "training_summary": null,
+    "notes": "Not yet implemented. No performance metrics recorded or fabricated.",
+    "updated_at_utc": "2026-12-04T12:58:00.441277+00:00"
+  },
+  {
+    "model_name": "DeepHit",
+    "family": "Discrete-Time Deep Survival Network",
+    "status": "not_implemented",
+    "implemented": false,
+    "executed": false,
+    "metrics": null,
+    "training_summary": null,
+    "notes": "Not yet implemented. No performance metrics recorded or fabricated.",
+    "updated_at_utc": "2026-12-04T12:58:00.441277+00:00"
+  }
+]
