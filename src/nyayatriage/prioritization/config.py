@@ -70,7 +70,7 @@ class PrioritizationConfig:
     top_k: int = 10
     weights: PolicyWeights = field(default_factory=PolicyWeights)
     eligibility: EligibilityConfig = field(default_factory=EligibilityConfig)
-    model_delay_column: str = "surv_prob_365d"
+    model_delay_column: str = "cond_surv_prob_365d"
     urgency_column: str = "synthetic_urgency_flag"
     adjournment_column: str = "synthetic_adjournment_count"
     policy_notice: str = ILLUSTRATIVE_POLICY_DISCLAIMER

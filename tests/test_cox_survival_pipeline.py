@@ -165,6 +165,45 @@ class TestCoxSurvivalPipeline(unittest.TestCase):
         self.assertIn("year", split.active_numerical_features)
         self.assertIn("type_name", split.active_categorical_features)
 
+    def test_conditional_survival_math_and_small_denominators(self) -> None:
+        split = split_survival_dataset(self.df, self.schema, SplitConfig())
+        prep = SurvivalPreprocessor(
+            split.active_numerical_features,
+            split.active_categorical_features,
+            schema=self.schema,
+        )
+        X_train = prep.fit_transform(split.X_train)
+        X_test = prep.transform(split.X_test[:5])
+
+        model = CoxPHModel(CoxPHConfig(l2_penalizer=0.01))
+        model.fit(X_train, split.y_time_train, split.y_event_train, feature_names=prep.feature_names_out_)
+
+        elapsed = np.array([100.0, 365.0, 730.0, 1000.0, 50000.0])
+        cond = model.predict_conditional_survival(X_test, elapsed_days=elapsed, horizon_days=365.0)
+        self.assertEqual(cond.shape, (5,))
+        self.assertTrue(np.all(np.isfinite(cond)))
+        self.assertTrue(np.all((cond >= 0.0) & (cond <= 1.0)))
+
+        # Verify exact ratio S(a + 365) / S(a) for standard elapsed times
+        _, s_a = model.predict_survival_function(X_test[:4], times=elapsed[:4])
+        _, s_ah = model.predict_survival_function(X_test[:4], times=elapsed[:4] + 365.0)
+        for i in range(4):
+            expected = float(s_ah[i, i] / s_a[i, i]) if s_a[i, i] > 1e-12 else 0.0
+            self.assertAlmostEqual(float(cond[i]), expected, places=6)
+
+        # When denominator S(a | X) <= min_denom, must safely return 0.0
+        cond_guarded = model.predict_conditional_survival(
+            X_test[4:5], elapsed_days=np.array([50000.0]), horizon_days=365.0, min_denom=0.99
+        )
+        self.assertAlmostEqual(float(cond_guarded[0]), 0.0, places=6)
+
+    def test_invalid_csv_rejection(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bad_csv = Path(tmpdir) / "bad.csv"
+            pd.DataFrame({"ddl_case_id": ["A"], "duration_days": [-5], "event": [1]}).to_csv(bad_csv, index=False)
+            with self.assertRaises(ValueError):
+                load_survival_dataset(bad_csv, self.schema)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

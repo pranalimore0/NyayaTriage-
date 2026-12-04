@@ -1,5 +1,5 @@
 {
-  "recorded_at_utc": "2026-12-04T12:58:00.442279+00:00",
+  "recorded_at_utc": "2026-12-04T15:10:26.393619+00:00",
   "pipeline_config": {
     "data_path": "C:\\Users\\aryap\\Desktop\\NyayaTriage-prototype\\NyayaTriage-\\data\\synthetic\\nyayatriage_synthetic_cases.csv",
     "output_dir": "C:\\Users\\aryap\\Desktop\\NyayaTriage-prototype\\NyayaTriage-\\outputs\\survival",

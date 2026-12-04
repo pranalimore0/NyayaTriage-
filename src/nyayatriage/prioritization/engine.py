@@ -42,14 +42,29 @@ def filter_eligible_pending_cases(
 
 
 def min_max_normalize(values: pd.Series) -> pd.Series:
-    """Normalize a numeric series to [0, 1]; returns 0.0 if all values are equal."""
-    arr = pd.to_numeric(values, errors="coerce").fillna(0.0).to_numpy(dtype=float)
-    v_min = float(np.min(arr)) if len(arr) > 0 else 0.0
-    v_max = float(np.max(arr)) if len(arr) > 0 else 0.0
+    """Normalize a numeric series to [0, 1] using finite observations only.
+
+    Imputation policy:
+        Non-numeric, NaN, and infinite (+/-inf) entries are excluded when
+        computing min/max bounds and are explicitly imputed to 0.0 after
+        normalization (contributing 0.0 to the weighted priority score).
+        Constant-valued or all-missing columns also return 0.0.
+    """
+    arr = pd.to_numeric(values, errors="coerce").to_numpy(dtype=float)
+    finite_mask = np.isfinite(arr)
+    if not np.any(finite_mask):
+        return pd.Series(np.zeros(len(arr), dtype=float), index=values.index)
+
+    valid = arr[finite_mask]
+    v_min = float(np.min(valid))
+    v_max = float(np.max(valid))
     span = v_max - v_min
     if span <= 0.0:
         return pd.Series(np.zeros(len(arr), dtype=float), index=values.index)
-    return pd.Series((arr - v_min) / span, index=values.index)
+
+    out = np.zeros(len(arr), dtype=float)
+    out[finite_mask] = np.clip((valid - v_min) / span, 0.0, 1.0)
+    return pd.Series(out, index=values.index)
 
 
 def compute_priority_scores(
@@ -67,11 +82,12 @@ def compute_priority_scores(
     df = eligible_df.copy()
     w: PolicyWeights = config.weights.normalized()
 
-    delay_raw = (
-        df[config.model_delay_column]
-        if config.model_delay_column in df.columns
-        else pd.Series(0.0, index=df.index)
-    )
+    if config.model_delay_column in df.columns:
+        delay_raw = df[config.model_delay_column]
+    elif "surv_prob_365d" in df.columns:
+        delay_raw = df["surv_prob_365d"]
+    else:
+        delay_raw = pd.Series(0.0, index=df.index)
     urgency_raw = (
         df[config.urgency_column]
         if config.urgency_column in df.columns

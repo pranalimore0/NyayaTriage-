@@ -61,8 +61,11 @@ def run_prioritization(
     eligible_df = filter_eligible_pending_cases(df, config.eligibility)
     predictor_cols = list(split.active_numerical_features + split.active_categorical_features)
     X_eligible = preprocessor.transform(eligible_df[predictor_cols])
-    _, surv_365 = cox.predict_survival_function(X_eligible, times=np.array([365.0]))
-    eligible_df[config.model_delay_column] = surv_365[:, 0]
+    eligible_df[config.model_delay_column] = cox.predict_conditional_survival(
+        X_eligible,
+        elapsed_days=eligible_df[config.eligibility.duration_column].to_numpy(dtype=float),
+        horizon_days=365.0,
+    )
 
     scored_df = compute_priority_scores(eligible_df, config)
     shortlist_df = rank_and_select_top_k(scored_df, top_k=config.top_k, config=config)

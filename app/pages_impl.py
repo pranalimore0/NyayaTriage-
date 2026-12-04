@@ -20,7 +20,11 @@ from nyayatriage.prioritization import (
     filter_eligible_pending_cases,
     rank_and_select_top_k,
 )
-from nyayatriage.survival import select_representative_cases
+from nyayatriage.survival import (
+    diagnose_proportional_hazards,
+    feature_diagnostics_to_frame,
+    select_representative_cases,
+)
 from validate_synthetic_data import validate_dataset
 
 from app.state import DEFAULT_SYNTHETIC_CSV, get_active_state, set_active_dataset
@@ -43,21 +47,21 @@ def _render_model_status_cards(cards) -> None:
                 c_str = f"{c_idx:.4f}" if c_idx is not None else "N/A"
                 ibs_str = f"{ibs:.4f}" if ibs is not None else "N/A"
                 metrics_html = (
-                    f"<p style='margin:6px 0 2px;font-size:13px;'><strong>C-index:</strong> {c_str}</p>"
-                    f"<p style='margin:2px 0;font-size:13px;'><strong>IPCW IBS:</strong> {ibs_str}</p>"
+                    f"<p style='margin:6px 0 2px;font-size:13px;color:#263548;'><strong>C-index:</strong> {c_str}</p>"
+                    f"<p style='margin:2px 0;font-size:13px;color:#263548;'><strong>IPCW IBS:</strong> {ibs_str}</p>"
                 )
             else:
                 badge = '<span class="nt-badge nt-badge-unimpl">NOT IMPLEMENTED</span>'
                 metrics_html = (
-                    "<p style='margin:6px 0 2px;font-size:13px;color:#64748b;'><strong>C-index:</strong> —</p>"
-                    "<p style='margin:2px 0;font-size:13px;color:#64748b;'><strong>IPCW IBS:</strong> —</p>"
+                    "<p style='margin:6px 0 2px;font-size:13px;color:#526174;'><strong>C-index:</strong> —</p>"
+                    "<p style='margin:2px 0;font-size:13px;color:#526174;'><strong>IPCW IBS:</strong> —</p>"
                 )
 
             st.markdown(
                 f"""
                 <div class="nt-card">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                    <strong style="font-size:15px;">{html.escape(card.model_name)}</strong>
+                    <strong style="font-size:15px;color:#17243A;">{html.escape(card.model_name)}</strong>
                     {badge}
                   </div>
                   <div style="font-size:12px;color:#64748b;margin-top:4px;">{html.escape(card.family)}</div>
@@ -100,6 +104,20 @@ def render_overview_page() -> None:
 
     st.subheader("Model-Status Cards")
     _render_model_status_cards(bundle.cards)
+    st.markdown(
+    """
+    <div class="nt-notice">
+        Model metrics are evaluated on synthetic demonstration data and do not
+        establish predictive validity on real court records.
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+    with st.expander("Metric Definitions"):
+        st.markdown(
+            "- **C-index**: Discrimination between comparable case pairs (higher = better ordering of disposal times).\n"
+            "- **IPCW Integrated Brier Score**: Prediction error accounting for censoring; lower is generally better over the specified evaluation interval."
+        )
 
     st.subheader("Dataset Distributions")
     c_left, c_right = st.columns(2)
@@ -185,7 +203,22 @@ def render_dataset_page() -> None:
     if is_synthetic:
         passed, report_lines = validate_dataset(DEFAULT_SYNTHETIC_CSV)
         if passed:
-            st.success("All 11 synthetic dataset validation checks passed.")
+            st.markdown(
+                             """
+                                <div style="
+                                background-color: #dcfce7;
+                                color: #166534;
+                                border: 1px solid #86efac;
+                                border-radius: 8px;
+                                padding: 14px 18px;
+                                font-size: 15px;
+                                font-weight: 600;
+                            ">
+                            ✓ All 11 synthetic dataset validation checks passed.
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
         else:
             st.error("Synthetic dataset validation failed.")
         st.code("\n".join(report_lines), language="text")
@@ -287,6 +320,106 @@ def render_survival_lab_page() -> None:
         fig_coef.update_layout(xaxis_title="Coefficient (log-HR)", yaxis_title="", showlegend=False, margin=dict(t=40, b=20))
         st.plotly_chart(fig_coef, use_container_width=True)
 
+    st.subheader("Survival Metric Definitions")
+    st.markdown(
+    """
+    <div class="nt-notice">
+        Model metrics are evaluated on synthetic demonstration data and do not
+        establish predictive validity on real court records.
+    </div>
+    """,
+    unsafe_allow_html=True,
+    )
+    st.markdown(
+        "- **C-index**: Discrimination between comparable case pairs.\n"
+        "- **IPCW Integrated Brier Score**: Prediction error accounting for censoring; lower is generally better over the specified evaluation interval.\n"
+        "- **Hazard Ratio**: Relative hazard compared with the model's reference level.\n"
+        "- **Survival Probability**: Estimated probability that disposal has not occurred by a specified time.\n"
+        "- **Median Predicted Survival**: Estimated time at which predicted survival reaches 0.5, if it reaches that level within the supported prediction range."
+    )
+
+    st.subheader("Proportional Hazards (PH) Assumption Diagnostics (Approximate Schoenfeld Diagnostic)")
+    st.markdown(
+        "**What this checks:** The proportional hazards assumption means covariate hazard ratios remain constant over time. "
+        "Schoenfeld residuals measure the difference between observed and expected covariate values at each event time. "
+        "A **potential violation** suggests a covariate's effect may vary over time (remedies include time-varying covariates, stratification, or non-PH models like RSF/DeepSurv/DeepHit). "
+        "A **non-significant p-value is not proof that PH holds**. "
+        "*Note: This is an approximate diagnostic (Pearson correlation + summed chi-square), not a standard Grambsch-Therneau global Schoenfeld test.*"
+    )
+    X_train_mat = bundle.preprocessor.transform(bundle.split.X_train)
+    ph_diag = diagnose_proportional_hazards(
+        bundle.model,
+        X_train_mat,
+        bundle.split.y_time_train,
+        bundle.split.y_event_train,
+    )
+
+    status_labels = {
+        "no_detected_violation": ("No Detected Violation", "nt-badge-trained"),
+        "potential_violation": ("Potential Violation", "nt-badge-synthetic"),
+        "diagnostic_unavailable": ("Diagnostic Unavailable", "nt-badge-unimpl"),
+    }
+    s_label, s_cls = status_labels[ph_diag.status]
+    st.markdown(f'<span class="nt-badge {s_cls}">PH STATUS: {s_label.upper()}</span>', unsafe_allow_html=True)
+    st.caption(ph_diag.interpretation)
+
+    d1, d2, d3 = st.columns(3)
+    with d1:
+        st.metric("Global Chi-Square", f"{ph_diag.global_chi2:.2f}" if ph_diag.global_chi2 is not None else "N/A")
+    with d2:
+        st.metric("Degrees of Freedom", f"{ph_diag.global_df}")
+    with d3:
+        st.metric("Global p-value", f"{ph_diag.global_p_value:.4g}" if ph_diag.global_p_value is not None else "N/A")
+
+    if ph_diag.feature_names and len(ph_diag.event_times) > 0:
+        selected_feat = st.selectbox("Inspect Schoenfeld Residual Trend for Feature", ph_diag.feature_names)
+        f_idx = ph_diag.feature_names.index(selected_feat)
+        res_vals = ph_diag.schoenfeld_residuals[:, f_idx]
+
+        # Downsample scatter for responsive rendering; compute binned mean trend
+        step = max(1, len(ph_diag.event_times) // 800)
+        fig_res = go.Figure()
+        fig_res.add_trace(
+            go.Scatter(
+                x=ph_diag.event_times[::step],
+                y=res_vals[::step],
+                mode="markers",
+                name="Schoenfeld Residuals",
+                marker=dict(color=PRIMARY_BLUE, size=4, opacity=0.35),
+            )
+        )
+        n_bins = min(15, max(3, len(ph_diag.event_times) // 50))
+        bins = np.linspace(float(ph_diag.event_times.min()), float(ph_diag.event_times.max()), n_bins + 1)
+        bin_centers, bin_means = [], []
+        for b in range(n_bins):
+            mask = (ph_diag.event_times >= bins[b]) & (ph_diag.event_times <= bins[b + 1])
+            if np.any(mask):
+                bin_centers.append(0.5 * (bins[b] + bins[b + 1]))
+                bin_means.append(float(np.mean(res_vals[mask])))
+        if bin_centers:
+            fig_res.add_trace(
+                go.Scatter(
+                    x=bin_centers,
+                    y=bin_means,
+                    mode="lines+markers",
+                    name="Binned Mean Trend",
+                    line=dict(color=ACCENT_TEAL, width=2.5),
+                )
+            )
+        fig_res.add_hline(y=0.0, line_dash="dash", line_color="#94a3b8")
+        fig_res.update_layout(
+            title=f"Schoenfeld Residuals Over Time — {selected_feat}",
+            xaxis_title="Event Time (Days)",
+            yaxis_title="Schoenfeld Residual",
+            margin=dict(t=45, b=25),
+        )
+        st.plotly_chart(fig_res, use_container_width=True)
+
+    with st.expander("Feature-Level PH Diagnostics & Limitations"):
+        st.dataframe(feature_diagnostics_to_frame(ph_diag), use_container_width=True, hide_index=True)
+        for lim in ph_diag.limitations:
+            st.markdown(f"- {lim}")
+
 
 # ---------------------------------------------------------------------------
 # 4. Top-K Prioritization Workbench
@@ -328,13 +461,23 @@ def render_prioritization_page() -> None:
 
     predictor_cols = list(bundle.split.active_numerical_features + bundle.split.active_categorical_features)
     X_elig = bundle.preprocessor.transform(eligible_df[predictor_cols])
-    _, surv_365 = bundle.model.predict_survival_function(X_elig, times=np.array([365.0]))
-    eligible_df[prio_cfg.model_delay_column] = surv_365[:, 0]
+    eligible_df[prio_cfg.model_delay_column] = bundle.model.predict_conditional_survival(
+        X_elig,
+        elapsed_days=eligible_df[prio_cfg.eligibility.duration_column].to_numpy(dtype=float),
+        horizon_days=365.0,
+    )
 
     scored_df = compute_priority_scores(eligible_df, prio_cfg)
     shortlist_df = rank_and_select_top_k(scored_df, top_k=int(top_k), config=prio_cfg)
 
     st.caption(f"Eligible pending cases: {len(eligible_df):,} | Shortlist size: {len(shortlist_df)}")
+    st.markdown(
+        "**Score Breakdown Guide** *(illustrative weights, not approved judicial policy; human review is required)*:\n"
+        "- **Continued Pendency Probability** $P(T > a + 365 \\mid T > a, X)$: Model-derived probability of remaining undisposed for another 365 days given elapsed pendency $a$ (distinct from administrative urgency).\n"
+        "- **Urgency Flag**: Illustrative binary urgency indicator.\n"
+        "- **Adjournment Burden**: Normalized adjournment count.\n"
+        "- **Case Age**: Normalized elapsed pendency duration in days."
+    )
 
     # Stacked bar chart of score breakdown
     fig_prio = go.Figure()

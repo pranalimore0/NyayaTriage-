@@ -13,20 +13,119 @@ CARD_BG = "#ffffff"
 BORDER_COLOR = "#e2e8f0"
 PRIMARY_BLUE = "#2563eb"
 ACCENT_TEAL = "#0d9488"
-TEXT_DARK = "#0f172a"
-TEXT_MUTED = "#475569"
+HEADING_DARK = "#17243A"
+BODY_TEXT = "#263548"
+SECONDARY_TEXT = "#526174"
+METRIC_LABEL = "#34445A"
+TEXT_DARK = HEADING_DARK
+TEXT_MUTED = SECONDARY_TEXT
 
 
 def inject_custom_css() -> None:
-    """Inject judicial analytics CSS: dark navy sidebar, light canvas, blue/teal accents."""
+    """Inject judicial analytics CSS: dark navy sidebar, light canvas, accessible contrast."""
     st.markdown(
         f"""
         <style>
           /* Main light canvas */
-          .stApp {{
+          .stApp,
+          [data-testid="stAppViewContainer"] {{
             background-color: {LIGHT_BG};
-            color: {TEXT_DARK};
+            color: {BODY_TEXT};
             font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          }}
+
+          /* Main content headings & body text (excluding sidebar & Plotly charts) */
+          [data-testid="stMain"] h1,
+          [data-testid="stMain"] h2,
+          [data-testid="stMain"] h3,
+          [data-testid="stMain"] h4 {{
+            color: {HEADING_DARK};
+          }}
+          [data-testid="stMain"] [data-testid="stMarkdownContainer"] p,
+          [data-testid="stMain"] [data-testid="stMarkdownContainer"] li,
+          [data-testid="stMain"] [data-testid="stMarkdownContainer"] strong {{
+            color: {BODY_TEXT};
+          }}
+          [data-testid="stMain"] [data-testid="stCaptionContainer"],
+          [data-testid="stMain"] [data-testid="stCaptionContainer"] p {{
+            color: {SECONDARY_TEXT};
+          }}
+
+          /* Metrics */
+          [data-testid="stMain"] [data-testid="stMetricLabel"],
+          [data-testid="stMain"] [data-testid="stMetricLabel"] p {{
+            color: {METRIC_LABEL};
+            font-weight: 600;
+          }}
+          [data-testid="stMain"] [data-testid="stMetricValue"],
+          [data-testid="stMain"] [data-testid="stMetricValue"] div {{
+            color: {HEADING_DARK};
+          }}
+
+          /* Widget labels, Radio, Slider, Selectbox, NumberInput, TextInput */
+          [data-testid="stMain"] [data-testid="stWidgetLabel"],
+          [data-testid="stMain"] [data-testid="stWidgetLabel"] p,
+          [data-testid="stMain"] [data-testid="stRadio"] label,
+          [data-testid="stMain"] [data-testid="stRadio"] p {{
+            color: {BODY_TEXT};
+          }}
+          [data-testid="stMain"] [data-testid="stSlider"] [data-testid="stThumbValue"],
+          [data-testid="stMain"] [data-testid="stTickBarMin"],
+          [data-testid="stMain"] [data-testid="stTickBarMax"] {{
+            color: {BODY_TEXT};
+          }}
+          [data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"] > div,
+          [data-testid="stMain"] [data-testid="stNumberInput"] input,
+          [data-testid="stMain"] [data-testid="stTextInput"] input {{
+            background-color: {CARD_BG};
+            color: {BODY_TEXT};
+            border-color: #cbd5e1;
+          }}
+
+          /* File uploader */
+          [data-testid="stMain"] [data-testid="stFileUploaderDropzone"] {{
+            background-color: {CARD_BG};
+            border: 1px dashed #94a3b8;
+            color: {BODY_TEXT};
+          }}
+          [data-testid="stMain"] [data-testid="stFileUploaderDropzoneInstructions"] div,
+          [data-testid="stMain"] [data-testid="stFileUploaderDropzoneInstructions"] span,
+          [data-testid="stMain"] [data-testid="stFileUploaderDropzoneInstructions"] small {{
+            color: {SECONDARY_TEXT};
+          }}
+
+          /* Expander, Alerts, Tables, Buttons */
+          [data-testid="stMain"] [data-testid="stExpander"] summary,
+          [data-testid="stMain"] [data-testid="stExpander"] summary p {{
+            color: {HEADING_DARK};
+            font-weight: 600;
+          }}
+          [data-testid="stMain"] [data-testid="stAlert"] {{
+            background-color: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: {HEADING_DARK};
+          }}
+          [data-testid="stMain"] [data-testid="stAlert"] p,
+          [data-testid="stMain"] [data-testid="stAlert"] div {{
+            color: {HEADING_DARK};
+          }}
+          div[data-baseweb="popover"] ul,
+          div[data-baseweb="popover"] li {{
+            background-color: {CARD_BG};
+            color: {BODY_TEXT};
+          }}
+          [data-testid="stMain"] [data-testid="stTable"] th,
+          [data-testid="stMain"] [data-testid="stTable"] td {{
+            color: {BODY_TEXT};
+          }}
+          [data-testid="stMain"] button[kind="secondary"] {{
+            background-color: {CARD_BG};
+            color: {HEADING_DARK};
+            border: 1px solid #cbd5e1;
+          }}
+          [data-testid="stMain"] button[kind="secondary"]:hover {{
+            border-color: {PRIMARY_BLUE};
+            color: {PRIMARY_BLUE};
           }}
 
           /* Dark navy sidebar */
@@ -113,6 +212,7 @@ def inject_custom_css() -> None:
             color: {TEXT_DARK};
             margin: 12px 0;
           }}
+            
         </style>
         """,
         unsafe_allow_html=True,

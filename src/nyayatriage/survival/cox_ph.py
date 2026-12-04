@@ -178,6 +178,39 @@ class CoxPHModel:
         surv = np.clip(np.exp(-cum_haz), 0.0, 1.0)
         return times_grid, surv
 
+    def predict_conditional_survival(
+        self,
+        X: np.ndarray,
+        elapsed_days: np.ndarray,
+        horizon_days: float = 365.0,
+        min_denom: float = 1e-12,
+    ) -> np.ndarray:
+        """Predict P(T > a + horizon | T > a, X) = S(a + horizon | X) / S(a | X).
+
+        Safely handles zero or near-zero denominators (S(a | X) <= min_denom)
+        by returning 0.0, and clamps all probabilities to [0.0, 1.0].
+        """
+        self._check_is_fitted()
+        assert self.baseline_times_ is not None
+        assert self.baseline_cum_hazard_ is not None
+
+        a = np.asarray(elapsed_days, dtype=float)
+        if a.shape[0] != np.asarray(X).shape[0]:
+            raise ValueError("elapsed_days length must match number of rows in X.")
+
+        hr = self.predict_hazard_ratio(X)
+
+        idx_a = np.searchsorted(self.baseline_times_, a, side="right") - 1
+        h0_a = np.where(idx_a >= 0, self.baseline_cum_hazard_[np.maximum(idx_a, 0)], 0.0)
+        s_a = np.clip(np.exp(-hr * h0_a), 0.0, 1.0)
+
+        idx_ah = np.searchsorted(self.baseline_times_, a + float(horizon_days), side="right") - 1
+        h0_ah = np.where(idx_ah >= 0, self.baseline_cum_hazard_[np.maximum(idx_ah, 0)], 0.0)
+        s_ah = np.clip(np.exp(-hr * h0_ah), 0.0, 1.0)
+
+        cond_surv = np.where(s_a > min_denom, s_ah / np.maximum(s_a, min_denom), 0.0)
+        return np.clip(cond_surv, 0.0, 1.0)
+
     def predict_median_survival_time(self, X: np.ndarray) -> np.ndarray:
         """Estimate median survival time (first t where S(t | x) <= 0.5), or NaN if unreached."""
         times_grid, surv = self.predict_survival_function(X)

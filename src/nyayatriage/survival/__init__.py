@@ -20,6 +20,13 @@ from nyayatriage.survival.evaluation import (
     compute_kaplan_meier,
     evaluate_survival_model,
 )
+from nyayatriage.survival.ph_diagnostics import (
+    FeaturePHDiagnostic,
+    GlobalPHDiagnostic,
+    compute_schoenfeld_residuals,
+    diagnose_proportional_hazards,
+    feature_diagnostics_to_frame,
+)
 from nyayatriage.survival.preprocessing import SurvivalPreprocessor
 from nyayatriage.survival.registry import (
     ModelStatusCard,
@@ -39,6 +46,8 @@ __all__ = [
     "CoxPHModel",
     "DatasetSchemaConfig",
     "EvaluationReport",
+    "FeaturePHDiagnostic",
+    "GlobalPHDiagnostic",
     "ModelStatusCard",
     "SplitConfig",
     "SurvivalPipelineConfig",
@@ -48,7 +57,10 @@ __all__ = [
     "compute_harrell_c_index",
     "compute_integrated_brier_score",
     "compute_kaplan_meier",
+    "compute_schoenfeld_residuals",
+    "diagnose_proportional_hazards",
     "evaluate_survival_model",
+    "feature_diagnostics_to_frame",
     "generate_html_report",
     "load_survival_dataset",
     "mark_cox_ph_trained",

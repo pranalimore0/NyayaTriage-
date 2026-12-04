@@ -119,6 +119,61 @@ class TestPrioritization(unittest.TestCase):
             loaded = pd.read_csv(out_csv)
             self.assertEqual(len(loaded), 2)
 
+    def test_min_max_normalize_missing_and_infinite_values(self) -> None:
+        import numpy as np
+
+        # NaN with valid values in [0.5, 0.9]: 0.5 -> 0.0, 0.7 -> 0.5, 0.9 -> 1.0, NaN -> 0.0
+        s_nan = pd.Series([0.5, np.nan, 0.7, 0.9])
+        norm_nan = min_max_normalize(s_nan)
+        self.assertAlmostEqual(float(norm_nan.iloc[0]), 0.0)
+        self.assertAlmostEqual(float(norm_nan.iloc[1]), 0.0)
+        self.assertAlmostEqual(float(norm_nan.iloc[2]), 0.5)
+        self.assertAlmostEqual(float(norm_nan.iloc[3]), 1.0)
+        self.assertTrue(np.all(np.isfinite(norm_nan)))
+
+        # All-missing values -> all 0.0
+        s_all_nan = pd.Series([np.nan, None, np.nan])
+        norm_all_nan = min_max_normalize(s_all_nan)
+        self.assertTrue((norm_all_nan == 0.0).all())
+
+        # Constant-valued column -> all 0.0
+        s_const = pd.Series([42.0, 42.0, 42.0])
+        norm_const = min_max_normalize(s_const)
+        self.assertTrue((norm_const == 0.0).all())
+
+        # Infinite values excluded from bounds and imputed to 0.0
+        s_inf = pd.Series([0.5, np.inf, -np.inf, 0.9])
+        norm_inf = min_max_normalize(s_inf)
+        self.assertAlmostEqual(float(norm_inf.iloc[0]), 0.0)
+        self.assertAlmostEqual(float(norm_inf.iloc[1]), 0.0)
+        self.assertAlmostEqual(float(norm_inf.iloc[2]), 0.0)
+        self.assertAlmostEqual(float(norm_inf.iloc[3]), 1.0)
+        self.assertTrue(np.all(np.isfinite(norm_inf)))
+
+    def test_priority_score_no_nan_or_inf_with_dirty_inputs(self) -> None:
+        import numpy as np
+
+        df = pd.DataFrame(
+            {
+                "ddl_case_id": ["SYNTHETIC-1", "SYNTHETIC-2", "SYNTHETIC-3"],
+                "event": [0, 0, 0],
+                "duration_days": [100, 200, 300],
+                "surv_prob_365d": [0.5, np.nan, 0.9],
+                "synthetic_urgency_flag": [1, np.inf, 0],
+                "synthetic_adjournment_count": [np.nan, np.nan, np.nan],
+            }
+        )
+        scored = compute_priority_scores(df, PrioritizationConfig(top_k=3))
+        self.assertTrue(np.all(np.isfinite(scored["priority_score"])))
+        self.assertTrue(((scored["priority_score"] >= 0.0) & (scored["priority_score"] <= 1.0)).all())
+        contrib_sum = (
+            scored["contrib_delay_risk"]
+            + scored["contrib_urgency"]
+            + scored["contrib_adjournments"]
+            + scored["contrib_case_age"]
+        )
+        np.testing.assert_allclose(scored["priority_score"], contrib_sum, atol=1e-12)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
