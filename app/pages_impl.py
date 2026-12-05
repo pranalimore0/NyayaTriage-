@@ -25,6 +25,10 @@ from nyayatriage.survival import (
     feature_diagnostics_to_frame,
     select_representative_cases,
 )
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from validate_synthetic_data import validate_dataset
 
 from app.state import DEFAULT_SYNTHETIC_CSV, get_active_state, set_active_dataset
